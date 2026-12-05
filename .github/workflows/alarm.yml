@@ -1,0 +1,55 @@
+name: Q-Day alarm
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"   # every 10 minutes (GitHub may run it a few minutes late)
+  workflow_dispatch:          # adds a "Run workflow" button for manual runs
+    inputs:
+      test:
+        description: "Just send a test notification"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write             # lets the job save its memory file back to the repo
+
+concurrency:
+  group: qday-alarm           # never run two copies at once
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Send test notification
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.test }}
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python quantum_btc_alarm.py --test
+
+      - name: Run checks
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.test) }}
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python quantum_btc_alarm.py
+
+      - name: Save memory (alarm_state.json)
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.test) }}
+        run: |
+          git config user.name "qday-alarm-bot"
+          git config user.email "qday-alarm-bot@users.noreply.github.com"
+          git add alarm_state.json
+          git diff --cached --quiet || git commit -m "Update alarm state [skip ci]"
+          git pull --rebase --quiet || true
+          git push
