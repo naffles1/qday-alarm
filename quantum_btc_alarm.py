@@ -47,11 +47,11 @@ STATE_FILE = os.environ.get(
 )
 
 # --- Thresholds (tune after watching a few weeks of normal activity) ---
-P2PK_BLOCK_BTC_WARN = 10      # P2PK BTC spent in one block → warning
-P2PK_BLOCK_BTC_CRIT = 100     # → critical
-P2PK_BLOCK_COUNT_CRIT = 10    # number of P2PK inputs in one block → critical
-P2PK_24H_BTC_CRIT = 250       # rolling 24h total → critical
-P2MS_BLOCK_BTC_WARN = 5
+P2PK_BLOCK_BTC_WARN = 500     # 10+ old coins in one block → warning
+P2PK_BLOCK_BTC_CRIT = 2000    # 40+ old coins in one block → critical
+P2PK_BLOCK_COUNT_CRIT = 40    # number of P2PK inputs in one block → critical
+P2PK_24H_BTC_CRIT = 5000      # 100+ old coins in 24 hours → critical
+P2MS_BLOCK_BTC_WARN = 50
 PRICE_DROP_PCT_1H = 15        # % drop from the 1-hour high
 MAX_BLOCKS_PER_RUN = 6        # GitHub runs can be late; catch up on up to 6 blocks
 
